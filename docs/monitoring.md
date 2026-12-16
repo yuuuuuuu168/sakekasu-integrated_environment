@@ -110,6 +110,7 @@ arn:aws:sns:ap-northeast-1:<アカウント ID>:sakekasu-integrated-alerts
 | --- | --- | --- |
 | builder | `sakekasu-builder-`。旧い名前の `dev-sakekasu-`（`staging-`、`prod-` も） | `sakekasu-builder-dev-ocr-errors` |
 | kakeibo | `sakekasu-kakeibo-` | `sakekasu-kakeibo-prod-api-errors` |
+| notta | `sakekasu-notta-` | `sakekasu-notta-dev-generate-errors` |
 | learning | `sakekasu-learning-`。旧い名前の `dev-sakekasu-learning-` | `sakekasu-learning-dev-api-errors` |
 | reinvent | `ReinventPlanner` | `ReinventPlanner-api-errors` |
 | 共通基盤 | `sakekasu-integrated-` | `sakekasu-integrated-health-check-auth` |

@@ -44,7 +44,7 @@ describe('parseApps', () => {
   it('cdk.json の 4 アプリは、サインアウト後に入口の表紙へ戻れる', () => {
     const cdkJson = JSON.parse(readFileSync(new URL('../cdk.json', import.meta.url), 'utf8'));
     const apps = parseApps(cdkJson.context.apps);
-    for (const name of ['builder', 'kakeibo', 'learning', 'reinvent']) {
+    for (const name of ['builder', 'kakeibo', 'learning', 'notta', 'reinvent']) {
       const app = apps.find((a) => a.name === name);
       expect(app?.logoutUrls).toContain('https://sakekasu-builder.com/');
     }

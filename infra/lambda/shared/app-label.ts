@@ -19,6 +19,8 @@ export const APP_PREFIXES: ReadonlyArray<{ prefix: string; app: string }> = [
   { prefix: `${PREFIX}-`, app: PLATFORM_APP },
   // kakeibo: リソース名・スタック名とも sakekasu-kakeibo-{env}-*
   { prefix: 'sakekasu-kakeibo-', app: 'kakeibo' },
+  // notta: リソース名・スタック名とも sakekasu-notta-{env}-*
+  { prefix: 'sakekasu-notta-', app: 'notta' },
   // learning: sakekasu-learning-{env}-*。2026-10 より前のアラームは {env}-sakekasu-learning-*
   { prefix: 'sakekasu-learning-', app: 'learning' },
   { prefix: 'dev-sakekasu-learning-', app: 'learning' },
