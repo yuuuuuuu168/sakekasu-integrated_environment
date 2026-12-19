@@ -13,6 +13,8 @@ describe('アラーム名からアプリを引く', () => {
     ['sakekasu-learning-dev-backend-errors', 'learning'],
     // kakeibo: sakekasu-kakeibo-{env}-*
     ['sakekasu-kakeibo-prod-api-errors', 'kakeibo'],
+    // notta: sakekasu-notta-{env}-*
+    ['sakekasu-notta-dev-generate-errors', 'notta'],
     // reinvent: ReinventPlanner*
     ['ReinventPlanner-ApiErrors', 'reinvent'],
     ['ReinventPlannerCertificate-x', 'reinvent'],
