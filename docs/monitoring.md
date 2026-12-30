@@ -325,6 +325,15 @@ context `devopsAgentForwarding`（`infra/cdk.json`）で切り替える。真偽
 
 1 つ足すと、アラームが 1 つとカスタムメトリクスが 2 つ増える（下の費用）。
 
+reinvent は会期の外では止めるので、対象から外してある（2026-12-30）。来年サイトが開けるようになったら、次の行を戻す。
+
+```json
+{ "name": "reinvent", "url": "https://reinvent.sakekasu-builder.com/", "expectStatus": [200] }
+```
+
+`auth` は reinvent のクライアントでログイン画面を開くが、reinvent のサイトには届かないので、止めているあいだも使える。
+reinvent のクライアントは消さない。
+
 ### 共通ログインで何を叩いているか
 
 2 つ見ている。
