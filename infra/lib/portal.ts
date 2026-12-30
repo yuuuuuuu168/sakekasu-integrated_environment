@@ -14,12 +14,16 @@ export interface PortalApp {
   url: string;
 }
 
-/** ホスト名はどれも cdk.json の apps の callbackUrls にある（apex-redirect-stack.test.ts） */
+/**
+ * ホスト名はどれも cdk.json の apps の callbackUrls にある（apex-redirect-stack.test.ts）。
+ * re:Invent はオフシーズン（re:Invent 期間の終了後）はここから外し、入口からは見えなくする。
+ * 共通ログインのクライアント（cdk.json の apps）自体は残すので、来年のアプリ復活は
+ * ここに 1 行を戻すだけで済む
+ */
 export const PORTAL_APPS: PortalApp[] = [
   { label: '酒カス', icon: '🍶', url: `https://sake.${ROOT_DOMAIN}/?sso=1` }, // check-ui-ignore
   { label: '家計簿', icon: '💰', url: `https://kakeibo.${ROOT_DOMAIN}/?sso=1` }, // check-ui-ignore
   { label: 'learning', icon: '📚', url: `https://learning.${ROOT_DOMAIN}/?sso=1` }, // check-ui-ignore
-  { label: 're:Invent', icon: '☁️', url: `https://reinvent.${ROOT_DOMAIN}/?sso=1` }, // check-ui-ignore
 ];
 
 /** 日本語の字形のフォント。iPhone・Mac はヒラギノ、Windows は游ゴシックかメイリオ、それ以外は Noto や IPA */
