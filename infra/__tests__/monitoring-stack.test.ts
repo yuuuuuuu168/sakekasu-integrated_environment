@@ -346,14 +346,14 @@ describe('監視の監視', () => {
 });
 
 describe('Lambda とロググループ', () => {
-  it('関数名はどれも sakekasu-integrated- で始まり、Node.js 22 で動く', () => {
+  it('関数名はどれも sakekasu-integrated- で始まり、Node.js 24 で動く', () => {
     const fns = Object.values(template.findResources('AWS::Lambda::Function')) as Resource[];
     expect(fns.map((f) => f.Properties.FunctionName).sort()).toEqual([
       'sakekasu-integrated-devops-agent-webhook',
       'sakekasu-integrated-health-check',
       'sakekasu-integrated-slack-notifier',
     ]);
-    for (const f of fns) expect(f.Properties.Runtime).toBe('nodejs22.x');
+    for (const f of fns) expect(f.Properties.Runtime).toBe('nodejs24.x');
   });
 
   it('ロググループを明示して作り、保持は 30 日。スタックを消してもログは残す', () => {

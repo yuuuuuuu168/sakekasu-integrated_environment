@@ -380,7 +380,7 @@ export class MonitoringStack extends cdk.Stack {
       functionName,
       role,
       logGroup,
-      runtime: Runtime.NODEJS_22_X,
+      runtime: Runtime.NODEJS_24_X,
       entry: path.join(here, `../lambda/${slug}/index.ts`),
       handler: 'handler',
       memorySize: 256,
