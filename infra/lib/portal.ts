@@ -24,6 +24,7 @@ export const PORTAL_APPS: PortalApp[] = [
   { label: '酒カス', icon: '🍶', url: `https://sake.${ROOT_DOMAIN}/?sso=1` }, // check-ui-ignore
   { label: '家計簿', icon: '💰', url: `https://kakeibo.${ROOT_DOMAIN}/?sso=1` }, // check-ui-ignore
   { label: 'learning', icon: '📚', url: `https://learning.${ROOT_DOMAIN}/?sso=1` }, // check-ui-ignore
+  { label: 'notta', icon: '🎙️', url: `https://notta.${ROOT_DOMAIN}/?sso=1` }, // check-ui-ignore
 ];
 
 /** 日本語の字形のフォント。iPhone・Mac はヒラギノ、Windows は游ゴシックかメイリオ、それ以外は Noto や IPA */
