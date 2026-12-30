@@ -8,10 +8,11 @@ describe('parseHealthChecks', () => {
   it('cdk.json の healthChecks をそのまま通す', () => {
     const cdkJson = JSON.parse(readFileSync(new URL('../cdk.json', import.meta.url), 'utf8'));
     const targets = parseHealthChecks(cdkJson.context.healthChecks);
-    // 4 アプリと共通ログイン
-    expect(targets.map((t) => t.name)).toEqual(
-      expect.arrayContaining(['builder', 'kakeibo', 'learning', 'reinvent', 'auth']),
-    );
+    const names = targets.map((t) => t.name);
+    // 動いているアプリと共通ログイン
+    expect(names).toEqual(expect.arrayContaining(['builder', 'kakeibo', 'learning', 'auth']));
+    // reinvent は会期の外では止めている（docs/monitoring.md の「外形監視」）
+    expect(names).not.toContain('reinvent');
   });
 
   it('method と expectStatus を省けば GET と 200', () => {

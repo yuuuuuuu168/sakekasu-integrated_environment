@@ -264,9 +264,9 @@ describe('AWS Health', () => {
 });
 
 describe('外形監視', () => {
-  it('cdk.json の対象に、4 アプリと共通ログインが入っている', () => {
+  it('cdk.json の対象に、動いているアプリと共通ログインが入っている', () => {
     const urls = healthChecks.map((t) => t.url);
-    for (const host of ['sakekasu-builder.com', 'kakeibo.', 'learning.', 'reinvent.', 'auth.sakekasu-builder.com']) {
+    for (const host of ['sakekasu-builder.com', 'kakeibo.', 'learning.', 'auth.sakekasu-builder.com']) {
       expect(urls.some((u) => u.includes(host)), host).toBe(true);
     }
   });
