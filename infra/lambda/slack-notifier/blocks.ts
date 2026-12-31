@@ -181,9 +181,54 @@ const HEALTH_CATEGORY_LABEL: Record<string, string> = {
   investigation: '調査中',
 };
 
+/** 影響を受けるリソースの状態。並び順がそのまま表示の順で、手を打つべきものを先に出す */
+const ENTITY_STATUSES = [
+  { status: 'IMPAIRED', label: '影響あり' },
+  { status: 'PENDING', label: '未対応' },
+  { status: 'UNKNOWN', label: '状態不明' },
+  { status: 'UNIMPAIRED', label: '影響なし' },
+  { status: 'RESOLVED', label: '対応済み' },
+];
+
+/**
+ * 影響を受けるリソースを状態ごとに分ける。空の組は返さない。
+ *
+ * 状態がどれにも付いていなければ、ラベルの無い 1 組にする（状態を持たないイベントに
+ * 「状態不明」と出しても紛らわしいだけのため）。一部にだけ無いものや知らない値は状態不明に入れる
+ */
+function groupEntities(event: HealthEvent): { label?: string; values: string[] }[] {
+  const entities = (event.detail?.affectedEntities ?? []).filter((e) => !!e.entityValue);
+  if (entities.length === 0) return [];
+  if (entities.every((e) => !e.status)) return [{ values: entities.map((e) => e.entityValue!) }];
+
+  const known = new Set(ENTITY_STATUSES.map((s) => s.status));
+  const statusOf = (status: string | undefined) => (status && known.has(status) ? status : 'UNKNOWN');
+  return ENTITY_STATUSES.map(({ status, label }) => ({
+    label,
+    values: entities.filter((e) => statusOf(e.status) === status).map((e) => e.entityValue!),
+  })).filter((group) => group.values.length > 0);
+}
+
+/**
+ * 予定された変更で、載っているリソースがすべて対応済みか。
+ *
+ * 同じ変更のイベントは、リソースの状態が変わったあとにも同じ本文で届く。見出しで区別しないと、
+ * まだ残っているように見える（2026-12-31 に、上げ終えた関数ばかりが並ぶ Node.js 22 の通知が届いた。
+ * 当時は状態を出しておらず、対応済みの知らせだったかは確かめられていない）
+ */
+function isResolvedChange(event: HealthEvent): boolean {
+  const entities = (event.detail?.affectedEntities ?? []).filter((e) => !!e.entityValue);
+  return (
+    event.detail?.eventTypeCategory === 'scheduledChange' &&
+    entities.length > 0 &&
+    entities.every((e) => e.status === 'RESOLVED')
+  );
+}
+
 /** Health イベントの見出し（アイコンを除く）。無害化は使う側で行う */
 function healthTitle(event: HealthEvent): string {
-  return `AWS からの通知: ${event.detail?.service ?? '不明'}（${healthCategoryLabel(event)}）`;
+  const resolved = isResolvedChange(event) ? '、対応済み' : '';
+  return `AWS からの通知: ${event.detail?.service ?? '不明'}（${healthCategoryLabel(event)}${resolved}）`;
 }
 
 function healthCategoryLabel(event: HealthEvent): string {
@@ -235,6 +280,19 @@ function buildHealthBlocks(event: HealthEvent): unknown[] {
     });
   }
 
+  if (isResolvedChange(event)) {
+    // 載っているのが対象の全部とは限らないので、「すべて終わった」とは言い切らない
+    blocks.push({
+      type: 'section',
+      text: {
+        type: 'mrkdwn',
+        text:
+          'この通知に載っているリソースは、すべて対応済みです。' +
+          'ほかに未対応のものが無いかは AWS Health Dashboard で確かめてください。',
+      },
+    });
+  }
+
   // 本文は英語で長いことがあるため、頭の方だけ載せて詳細はコンソールへ誘導する
   const description = detail.eventDescription?.[0]?.latestDescription;
   if (description) {
@@ -247,24 +305,35 @@ function buildHealthBlocks(event: HealthEvent): unknown[] {
   // 自分のどのリソースが対象かは、真っ先に知りたい情報。
   // ただし ARN は1件で最大2048文字あり、数件並べるだけで Slack の上限を超える。
   // 超えると送信そのものが失敗して通知が届かなくなるため、入る分だけ載せる
-  const entities = (detail.affectedEntities ?? [])
-    .map((e) => e.entityValue)
-    .filter((v): v is string => !!v);
-  if (entities.length > 0) {
-    const budget = SLACK_TEXT_LIMIT - 100;
-    const shown: string[] = [];
+  const groups = groupEntities(event);
+  if (groups.length > 0) {
+    const budget = SLACK_TEXT_LIMIT - 200;
+    const total = groups.reduce((sum, group) => sum + group.values.length, 0);
+    const lines: string[] = [];
     let used = 0;
-    for (const entity of entities) {
-      const piece = escapeMrkdwn(entity);
-      if (used + piece.length + 2 > budget) break;
-      shown.push(piece);
-      used += piece.length + 2;
+    let shownCount = 0;
+    let full = false;
+    for (const { label, values } of groups) {
+      const shown: string[] = [];
+      for (const value of values) {
+        const piece = escapeMrkdwn(value);
+        full = used + piece.length + 2 > budget;
+        if (full) break;
+        shown.push(piece);
+        used += piece.length + 2;
+      }
+      if (shown.length > 0) lines.push(`${label ? `${label}: ` : ''}${shown.join(', ')}`);
+      shownCount += shown.length;
+      // 入り切らなくなったら、後ろの組（対応済みなど）は件数だけにする
+      if (full) break;
     }
-    const omitted = entities.length - shown.length;
-    const rest = omitted > 0 ? ` ほか${omitted}件` : '';
+    const omitted = total - shownCount;
+    if (omitted > 0) lines.push(`ほか${omitted}件`);
+    const counts = groups.filter((g) => g.label).map((g) => `${g.label} ${g.values.length}件`);
+    const summary = counts.length > 0 ? `（${counts.join('、')}）` : '';
     blocks.push({
       type: 'section',
-      text: { type: 'mrkdwn', text: `*影響を受けるリソース*\n${shown.join(', ')}${rest}` },
+      text: { type: 'mrkdwn', text: `*影響を受けるリソース*${summary}\n${lines.join('\n')}` },
     });
   }
 

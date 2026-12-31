@@ -53,7 +53,8 @@ export interface HealthEvent {
     startTime?: string;
     endTime?: string;
     eventDescription?: { language?: string; latestDescription?: string }[];
-    affectedEntities?: { entityValue?: string }[];
+    /** status は IMPAIRED / UNIMPAIRED / PENDING / RESOLVED / UNKNOWN のどれか。無いこともある */
+    affectedEntities?: { entityValue?: string; status?: string }[];
   };
 }
 
