@@ -160,6 +160,70 @@ describe('Slack の文字数上限', () => {
   });
 });
 
+// 同じ本文の通知でも、未対応の警告か対応済みの知らせかを見分けられるようにする
+describe('Health の影響リソースの状態', () => {
+  const change = (affectedEntities: unknown[], eventTypeCategory = 'scheduledChange') =>
+    healthMessage({ service: 'LAMBDA', eventTypeCategory, affectedEntities });
+  const resourceText = (blocks: Block[]) =>
+    blocks.find((b) => b.text?.text?.includes('影響を受けるリソース'))?.text?.text;
+
+  it('未対応を先に並べ、内訳の件数を出す', () => {
+    const blocks = buildBlocksForMessage(
+      change([
+        { entityValue: 'fn-done-1', status: 'RESOLVED' },
+        { entityValue: 'fn-todo', status: 'PENDING' },
+        { entityValue: 'fn-done-2', status: 'RESOLVED' },
+      ]),
+    );
+    expect(resourceText(blocks)).toBe(
+      '*影響を受けるリソース*（未対応 1件、対応済み 2件）\n未対応: fn-todo\n対応済み: fn-done-1, fn-done-2',
+    );
+    expect(blocks[0].text?.text).toContain('LAMBDA（予定された変更）');
+    expect(flatten(blocks)).not.toContain('すべて対応済み');
+  });
+
+  it('すべて対応済みなら、見出しとプレビューで分かる', () => {
+    const message = change([{ entityValue: 'fn-1', status: 'RESOLVED' }]);
+    const payload = JSON.parse(buildPayloadForMessage(message));
+    expect(payload.text).toContain('LAMBDA（予定された変更、対応済み）');
+    expect(payload.blocks[0].text.text).toContain('LAMBDA（予定された変更、対応済み）');
+    expect(flatten(payload.blocks)).toContain('すべて対応済みです');
+  });
+
+  it('障害では、すべて RESOLVED でも見出しを変えない', () => {
+    const blocks = buildBlocksForMessage(change([{ entityValue: 'db-1', status: 'RESOLVED' }], 'issue'));
+    expect(blocks[0].text?.text).toContain('LAMBDA（障害）');
+  });
+
+  it('状態が付いていなければ、内訳を出さない', () => {
+    const blocks = buildBlocksForMessage(change([{ entityValue: 'fn-1' }, { entityValue: 'fn-2' }]));
+    expect(resourceText(blocks)).toBe('*影響を受けるリソース*\nfn-1, fn-2');
+  });
+
+  it('一部にだけ状態が無いものと知らない値は、状態不明に入れる', () => {
+    const blocks = buildBlocksForMessage(
+      change([{ entityValue: 'a', status: 'RESOLVED' }, { entityValue: 'b' }, { entityValue: 'c', status: '<!here>' }]),
+    );
+    expect(resourceText(blocks)).toBe('*影響を受けるリソース*（状態不明 2件、対応済み 1件）\n状態不明: b, c\n対応済み: a');
+  });
+
+  it('入り切らないときは対応済みの方を省き、上限を超えない', () => {
+    const entity = (status: string, n: number) => ({ entityValue: `${status}-${n}-${'x'.repeat(100)}`, status });
+    const blocks = buildBlocksForMessage(
+      change([
+        ...Array.from({ length: 60 }, (_, n) => entity('RESOLVED', n)),
+        ...Array.from({ length: 4 }, (_, n) => entity('PENDING', n)),
+      ]),
+    );
+    const text = resourceText(blocks)!;
+    expect(text.length).toBeLessThan(3000);
+    for (let n = 0; n < 4; n++) expect(text).toContain(`PENDING-${n}-`);
+    expect(text).toContain('（未対応 4件、対応済み 60件）');
+    const shown = text.match(/(PENDING|RESOLVED)-\d+-/g)!.length;
+    expect(text).toContain(`ほか${64 - shown}件`);
+  });
+});
+
 // Slack は最上位の text をプレビューやプッシュ通知で mrkdwn として扱う。
 // ブロック側だけ無害化しても、ここが素通しだと同じことが起きる
 describe('通知プレビュー文（text フィールド）', () => {
@@ -488,10 +552,11 @@ describe('Health イベントをログに残す', () => {
     const [logged] = await capturedHealthLogs(
       healthMessage({
         ...connectIssue,
-        affectedEntities: [{ entityValue: 'arn:aws:x:::1' }, { entityValue: 'arn:aws:x:::2' }],
+        affectedEntities: [{ entityValue: 'arn:aws:x:::1', status: 'PENDING' }, { entityValue: 'arn:aws:x:::2' }],
       }),
     );
     expect(logged.affectedEntityCount).toBe(2);
+    expect(logged.affectedEntityStatuses).toEqual({ PENDING: 1, NONE: 1 });
   });
 
   // CloudWatch Logs の1イベントには上限がある。

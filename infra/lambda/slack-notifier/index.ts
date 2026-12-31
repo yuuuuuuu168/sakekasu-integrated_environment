@@ -48,6 +48,12 @@ async function postToSlack(payload: SlackPayload): Promise<void> {
  */
 function logHealthEvent(event: HealthEvent): void {
   const detail = event.detail ?? {};
+  // 対応済みの知らせか、まだ残っているという知らせかを、あとから見分けるのに要る
+  const affectedEntityStatuses: Record<string, number> = {};
+  for (const { status } of detail.affectedEntities ?? []) {
+    const key = status ?? 'NONE';
+    affectedEntityStatuses[key] = (affectedEntityStatuses[key] ?? 0) + 1;
+  }
   console.log(
     JSON.stringify({
       kind: 'aws-health-event',
@@ -63,6 +69,7 @@ function logHealthEvent(event: HealthEvent): void {
       startTime: detail.startTime,
       endTime: detail.endTime,
       affectedEntityCount: (detail.affectedEntities ?? []).length,
+      affectedEntityStatuses,
       // 本文は数千文字になることがあるので頭だけ残す
       description: clip(detail.eventDescription?.[0]?.latestDescription ?? '', 1000),
     }),
